@@ -1,90 +1,113 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-双螺旋引力波仿真与偏差检测分析系统 V1.0 - 主程序
-Main execution script for the Double Helix GW Simulation System
-
-作者：赵泽利 (Zeli Zhao)
-单位：成都市双流区势源空间技术咨询工作室
+Double Helix Gravitational Wave Simulation · Minimal Verification V1.2
+Author: Zeli Zhao
+Affiliation: Potential-Source Space Technical Consulting Studio, Chengdu
+Contact: 241118440@qq.com
 """
 
-import os
-import sys
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
 
-# 全局配置参数
-SAMPLING_RATE = 4096
-DURATION = 8
-F_MIN = 20
-F_MAX = 2048
+# ============ Configuration ============
+DURATION = 2.0           # seconds
+SAMPLING_RATE = 4096     # Hz
+F_MIN = 30               # Hz
+F_MAX = 500              # Hz
+DELTA = 300              # Double Helix modulation depth
 
-# 双螺旋相位注入核心算法
-def inject_double_helix(strain, delta):
-    """对时域应变数据施加 δ/f² 相位修正"""
-    N = len(strain)
+# ============ Signal Generation ============
+def generate_gw_signal(t, f0=100, decay=5.0):
+    """Generate a simplified decaying chirp signal."""
+    envelope = np.exp(-decay * (t - DURATION/2)**2 / (DURATION/2)**2)
+    phase = 2 * np.pi * f0 * t + np.pi * 0.5 * (t - DURATION/2)**2
+    return envelope * np.sin(phase)
+
+# ============ Core Physics: δ/f² ============
+def double_helix_modulation(strain, delta, dt):
+    """
+    Apply the Double Helix phase correction in frequency domain.
+    Formula: h̃_DH(f) = h̃_GR(f) * exp(i * δ / f²)
+    """
+    n = len(strain)
+    freqs = np.fft.rfftfreq(n, dt)
     fd = np.fft.rfft(strain)
-    freqs = np.fft.rfftfreq(N, 1.0 / SAMPLING_RATE)
+    
+    # Avoid division by zero at f=0
     pos = freqs > 0
     fd[pos] *= np.exp(1j * delta / freqs[pos]**2)
-    return np.fft.irfft(fd, n=N)
+    
+    return np.fft.irfft(fd, n=n)
 
-# 生成标准GR波形（简化版，实际对接PyCBC）
-def generate_gr_waveform(m1, m2, s1z, s2z):
-    """生成标准GR双黑洞合并波形（占位符）"""
-    print(f"生成 GR 波形: M1={m1}, M2={m2}, Spin1={s1z}, Spin2={s2z}")
-    # 此处省略复杂的波形生成细节，专注于双螺旋逻辑
-    t = np.linspace(0, DURATION, int(SAMPLING_RATE * DURATION))
-    # 模拟一个简单的啁啾信号作为示意
-    signal = np.sin(2 * np.pi * 50 * t * (1 + 0.1 * np.exp(-t/2)))
-    return signal
+# ============ Main Execution ============
+def main():
+    print("=" * 60)
+    print("  Double Helix GW Simulation · Minimal Verification V1.2")
+    print("=" * 60)
 
-# 核心实验：自旋假象
-def run_spin_illusion_experiment(delta=300, snr=50):
-    """运行自旋假象实验"""
-    print("\n--- 开始实验：自旋假象 ---")
-    print(f"参数：δ={delta}, SNR={snr}")
-    
-    # 1. 生成真实的无自旋信号
-    true_signal = generate_gr_waveform(5.0, 1.4, 0.0, 0.0)
-    
-    # 2. 注入双螺旋相位
-    dh_signal = inject_double_helix(true_signal, delta)
-    
-    # 3. 模拟GR模板拟合（简化逻辑）
-    # 在双螺旋信号下，GR模板会倾向于拟合出高自旋
-    best_fit_spin = 0.72  # 根据专著第5章，拟合结果约为 0.72
-    
-    print(f"实验结果：")
-    print(f"  真实自旋: 0.0")
-    print(f"  GR模板拟合自旋: {best_fit_spin}")
-    print("--- 实验结束 ---")
+    dt = 1.0 / SAMPLING_RATE
+    t = np.arange(0, DURATION, dt)
 
-# 核心实验：质量穿透
-def run_mass_penetration_experiment(delta=300, snr=50):
-    """运行质量间隙穿透实验"""
-    print("\n--- 开始实验：质量间隙穿透 ---")
-    print(f"参数：δ={delta}, SNR={snr}")
-    
-    true_mass = 5.0
-    # 根据专著第6章，质量会被高估约 1.0 M☉
-    fitted_mass = true_mass + 1.0 
-    
-    print(f"实验结果：")
-    print(f"  真实质量: {true_mass} M☉")
-    print(f"  GR模板拟合质量: {fitted_mass:.2f} M☉")
-    print("--- 实验结束 ---")
+    # 1. Generate GR baseline
+    gr_signal = generate_gw_signal(t)
+    print(f"[✓] GR waveform generated ({len(t)} samples)")
 
-# 主入口
+    # 2. Inject Double Helix effect
+    dh_signal = double_helix_modulation(gr_signal, DELTA, dt)
+    print(f"[✓] Double Helix phase injection applied (δ={DELTA})")
+
+    # 3. Calculate deviation
+    deviation = np.sqrt(np.mean((dh_signal - gr_signal)**2))
+    relative_dev = deviation / np.sqrt(np.mean(gr_signal**2)) * 100
+    
+    print(f"\n[RESULT] Waveform Deviation Analysis:")
+    print(f"  Absolute L2 Norm: {deviation:.6f}")
+    print(f"  Relative Error:   {relative_dev:.2f}%")
+
+    # 4. Save Time Domain Plot
+    plt.figure(figsize=(12, 6))
+    plt.plot(t, gr_signal, label='GR Waveform', alpha=0.7, linewidth=1.2)
+    plt.plot(t, dh_signal, label=f'Double Helix (δ={DELTA})', alpha=0.8, linewidth=1.0)
+    plt.xlabel('Time (s)', fontsize=12)
+    plt.ylabel('Strain Amplitude', fontsize=12)
+    plt.title('Time Domain Comparison: GR vs Double Helix Spacetime', fontsize=14, fontweight='bold')
+    plt.legend(fontsize=11)
+    plt.grid(True, linestyle='--', alpha=0.5)
+    plt.tight_layout()
+    plt.savefig('figs/waveform_comparison.png', dpi=150)
+    print(f"[✓] Time domain plot saved → figs/waveform_comparison.png")
+
+    # 5. Save Frequency Domain Plot
+    freqs = np.fft.rfftfreq(len(gr_signal), dt)
+    gr_fft = np.abs(np.fft.rfft(gr_signal))
+    dh_fft = np.abs(np.fft.rfft(dh_signal))
+
+    plt.figure(figsize=(12, 6))
+    plt.semilogy(freqs, gr_fft, label='GR Spectrum', alpha=0.7, linewidth=1.2)
+    plt.semilogy(freqs, dh_fft, label=f'Double Helix (δ={DELTA})', alpha=0.8, linewidth=1.0)
+    plt.xlabel('Frequency (Hz)', fontsize=12)
+    plt.ylabel('Amplitude (Log Scale)', fontsize=12)
+    plt.title('Frequency Domain Comparison: GR vs Double Helix Spacetime', fontsize=14, fontweight='bold')
+    plt.legend(fontsize=11)
+    plt.grid(True, which="both", linestyle='--', alpha=0.5)
+    plt.tight_layout()
+    plt.savefig('figs/spectrum_comparison.png', dpi=150)
+    print(f"[✓] Frequency domain plot saved → figs/spectrum_comparison.png")
+
+    # 6. Save Data
+    np.savetxt('data/deviation_data.csv',
+               np.column_stack([t, gr_signal, dh_signal]),
+               delimiter=',',
+               header='time,gr_signal,dh_signal',
+               comments='')
+    print(f"[✓] Raw data saved → data/deviation_data.csv")
+
+    print("\n" + "=" * 60)
+    print("  SIMULATION COMPLETE")
+    print("=" * 60)
+
 if __name__ == "__main__":
-    print("=" * 60)
-    print("  双螺旋引力波仿真与偏差检测分析系统 V1.0")
-    print("  势源空间宇宙论 · 核心验证程序")
-    print("=" * 60)
-    
-    # 运行核心实验
-    run_spin_illusion_experiment()
-    run_mass_penetration_experiment()
-    
-    print("\n所有实验运行完毕。")
-    print("详细结果请查看 data/ 目录下的输出文件。")
+    main()

@@ -1,28 +1,17 @@
-# Double Helix Gravitational Wave Simulation & Bias Detection
-# 双螺旋引力波仿真与广义相对论模板偏差检测分析系统 V1.0
+# Double Helix Gravitational Wave Simulation
+# Minimal Physical Verification V1.2
 
-**作者**：赵泽利（Zeli Zhao）
-**单位**：成都市双流区势源空间技术咨询工作室
-**联系**：241118440@qq.com
-**理论依据**：《双螺旋时空引力波：从数值实证到引力理论重构》（势源空间宇宙论专著）
-
----
-
-## 核心物理发现
-
-| 实验 | 结果 | 对应专著章节 |
-|------|------|-------------|
-| 双螺旋构型实证 | ln ℬ = 10,433.89 ± 0.37 | 第4章 |
-| 自旋假象效应 | (a₁,a₂) = (0,0) → (0.72,0.72) | 第5章 |
-| 质量间隙穿透 | ΔM ≈ 1.0 M☉，共振峰 δ≈300 | 第6章 |
-| 高SNR发散危机 | 偏差随SNR↑而发散，不收敛 | 第7章 |
-| 色散效应验证 | ln ℬ ≈ 2,440 | 第8章 |
+**Author**: Zeli Zhao  
+**Affiliation**: Potential-Source Space Technical Consulting Studio, Chengdu  
+**Email**: 241118440@qq.com  
 
 ---
 
-## 双螺旋相位修正公式（核心）
-其中 δ 为双螺旋调制深度，f 为频率。
+## 🚀 Core Hypothesis
+
+> **Gravity is not a force, but the vortex of space.**  
+> The Double Helix topology introduces a phase correction term: **δ / f²**.
 
 ---
 
-## 快速开始
+## ⚙️ Quick Start
